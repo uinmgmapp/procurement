@@ -1,0 +1,63 @@
+import { lang } from './shared/i18n';
+
+const en = {
+  title: 'Procurement', dashboard: 'Dashboard', work: 'My work', mine: 'My requests', approvals: 'Approvals', toorder: 'To order', orders: 'Purchase orders',
+  requisitions: 'Requisitions', intake: 'Equipment received', settings: 'Settings',
+  saved: 'Saved.', save: 'Save', cancel: 'Cancel', back: 'Back', search: 'Search', all: 'All', none: 'Nothing here.',
+  kWaitAppr: 'Waiting for approval', kToOrder: 'Items to order', kDraft: 'Draft orders', kOpenPo: 'Orders waiting for goods', kIntake: 'Equipment to register', kMine: 'My open requests',
+  toOrderHelp: 'Approved requisition items that are not on an order yet. Tick the items for one supplier and make an order.',
+  makeOrder: 'Make order', pickLines: 'Tick at least one item.', supplier: 'Supplier', pickSupplier: 'Choose the supplier', noSuppliers: 'Add the supplier in Suppliers first.',
+  deliverSite: 'Deliver to site', deliverTo: 'Delivery address or note', deliverBy: 'Deliver by', paymentTerms: 'Payment terms', note: 'Note', vat: 'VAT %',
+  lines: 'Items', description: 'Description', qty: 'Qty', unit: 'Unit', unitPrice: 'Unit price', amount: 'Amount', subtotal: 'Subtotal', vatAmt: 'VAT', grand: 'Total',
+  removeLine: 'Take off this order', quotes: 'Quotes', addQuote: '+ Quote', quoteFrom: 'Quoted by', quoteAmount: 'Amount', quoteFile: 'Quote file (PDF or picture)', chosen: 'Chosen quote',
+  singleSource: 'Reason for fewer quotes', singleSourceHelp: 'For example: the only authorised dealer. Leave empty if you add enough quotes.',
+  checks: 'Before issuing', blocks: 'Stops the order', warnings: 'Please note', allClear: 'Ready to issue.',
+  issue: 'Issue order', issueQ: 'Issue this purchase order? It gets its PO number and can no longer be changed.', issued: 'Issued.', print: 'Print', cancelOrder: 'Cancel order', cancelWhy: 'Why it is cancelled',
+  deleteDraft: 'Delete draft', deleteDraftQ: 'Delete this draft order? Its items go back to To order.', receipts: 'Goods receipts', noReceipts: 'No goods confirmed yet.', receivedBy: 'Confirmed by',
+  requester: 'Requested by', req: 'Requisition', reviewState: 'eGRC review',
+  os_draft: 'Draft', os_issued: 'Issued', os_partly_received: 'Partly received', os_received: 'Received', os_cancelled: 'Cancelled',
+  rv_not_needed: 'not needed', rv_pending: 'not finished', rv_ok: 'passed', rv_failed: 'failed', rv_overdue: 'overdue',
+  intakeHelp: 'Equipment that arrived on a purchase order. Register each one in Assets, then mark it done here.', openAssets: 'Open Assets', markDone: 'Registered', holder: 'With', team: 'Team',
+  // settings
+  setApproval: 'Approval ladder', setApprovalHelp: 'The requester\'s supervisor always approves first. A requisition above an amount also needs that step\'s approver, in order of amount.',
+  above: 'Above (THB)', stepName: 'Step name', stepNameTh: 'Step name (Thai)', approver: 'Approver', backup: 'Backup', addStep: '+ Step', nobody: '— not set —',
+  setQuotes: 'Quotes', quotesAbove: 'Orders above (THB)', quotesMin: 'need this many quotes', singleOk: 'Allow fewer quotes with a written reason',
+  setReview: 'Supplier review in eGRC', reviewRule: 'When the review failed or is overdue', rr_block: 'Block the order', rr_warn: 'Warn only', rr_off: 'Do not check',
+  setChecks: 'Team checks', itCheck: 'IT checks requisitions with IT items', gaCheck: 'GA checks requisitions with supplies, furniture or building items',
+  setPo: 'Purchase order print', poTerms: 'Terms on the order', poTermsTh: 'Terms on the order (Thai)',
+  company: 'Company details on the print come from Business Development > Settings.',
+  noAccess: 'Procurement is for everyone\'s purchase requests; the back office needs access in Admin > Employees > Access.',
+  // print
+  poTitle: 'PURCHASE ORDER', poTitleTh: 'ใบสั่งซื้อ', poNo: 'PO No.', date: 'Date', to: 'To', taxNo: 'Tax ID', deliverPrint: 'Deliver to', signBuyer: 'Ordered by', signApprove: 'Approved by', signSupplier: 'Accepted by supplier',
+};
+type Dict = Record<keyof typeof en, string>;
+const th: Dict = {
+  title: 'จัดซื้อ', dashboard: 'แดชบอร์ด', work: 'งานของฉัน', mine: 'คำขอของฉัน', approvals: 'การอนุมัติ', toorder: 'รอสั่งซื้อ', orders: 'ใบสั่งซื้อ',
+  requisitions: 'ใบขอซื้อ', intake: 'อุปกรณ์ที่ได้รับ', settings: 'ตั้งค่า',
+  saved: 'บันทึกแล้ว', save: 'บันทึก', cancel: 'ยกเลิก', back: 'กลับ', search: 'ค้นหา', all: 'ทั้งหมด', none: 'ไม่มีรายการ',
+  kWaitAppr: 'รออนุมัติ', kToOrder: 'รายการรอสั่งซื้อ', kDraft: 'ใบสั่งซื้อร่าง', kOpenPo: 'ใบสั่งซื้อที่รอรับของ', kIntake: 'อุปกรณ์รอลงทะเบียน', kMine: 'คำขอที่ยังไม่เสร็จของฉัน',
+  toOrderHelp: 'รายการในใบขอซื้อที่อนุมัติแล้วแต่ยังไม่อยู่ในใบสั่งซื้อ เลือกรายการของผู้ขายรายเดียวแล้วสร้างใบสั่งซื้อ',
+  makeOrder: 'สร้างใบสั่งซื้อ', pickLines: 'เลือกอย่างน้อยหนึ่งรายการ', supplier: 'ผู้ขาย', pickSupplier: 'เลือกผู้ขาย', noSuppliers: 'เพิ่มผู้ขายในระบบผู้ขายก่อน',
+  deliverSite: 'ส่งที่ไซต์', deliverTo: 'ที่อยู่หรือหมายเหตุการส่ง', deliverBy: 'ส่งภายใน', paymentTerms: 'เงื่อนไขการชำระเงิน', note: 'หมายเหตุ', vat: 'VAT %',
+  lines: 'รายการ', description: 'รายละเอียด', qty: 'จำนวน', unit: 'หน่วย', unitPrice: 'ราคาต่อหน่วย', amount: 'จำนวนเงิน', subtotal: 'รวม', vatAmt: 'ภาษีมูลค่าเพิ่ม', grand: 'รวมทั้งสิ้น',
+  removeLine: 'นำออกจากใบสั่งซื้อนี้', quotes: 'ใบเสนอราคา', addQuote: '+ ใบเสนอราคา', quoteFrom: 'เสนอโดย', quoteAmount: 'จำนวนเงิน', quoteFile: 'ไฟล์ใบเสนอราคา (PDF หรือรูปภาพ)', chosen: 'ใบที่เลือก',
+  singleSource: 'เหตุผลที่มีใบเสนอราคาน้อยกว่ากำหนด', singleSourceHelp: 'เช่น เป็นตัวแทนจำหน่ายรายเดียว เว้นว่างถ้ามีใบเสนอราคาครบ',
+  checks: 'ก่อนออกใบสั่งซื้อ', blocks: 'ออกใบสั่งซื้อไม่ได้เพราะ', warnings: 'โปรดทราบ', allClear: 'พร้อมออกใบสั่งซื้อ',
+  issue: 'ออกใบสั่งซื้อ', issueQ: 'ออกใบสั่งซื้อนี้? จะได้เลขที่ใบสั่งซื้อและแก้ไขไม่ได้อีก', issued: 'ออกแล้ว', print: 'พิมพ์', cancelOrder: 'ยกเลิกใบสั่งซื้อ', cancelWhy: 'เหตุผลที่ยกเลิก',
+  deleteDraft: 'ลบร่าง', deleteDraftQ: 'ลบใบสั่งซื้อร่างนี้? รายการจะกลับไปที่รอสั่งซื้อ', receipts: 'การรับสินค้า', noReceipts: 'ยังไม่มีการยืนยันรับสินค้า', receivedBy: 'ยืนยันโดย',
+  requester: 'ผู้ขอ', req: 'ใบขอซื้อ', reviewState: 'การประเมินใน eGRC',
+  os_draft: 'ร่าง', os_issued: 'ออกแล้ว', os_partly_received: 'รับบางส่วน', os_received: 'รับครบ', os_cancelled: 'ยกเลิก',
+  rv_not_needed: 'ไม่ต้องประเมิน', rv_pending: 'ยังไม่เสร็จ', rv_ok: 'ผ่าน', rv_failed: 'ไม่ผ่าน', rv_overdue: 'เลยกำหนด',
+  intakeHelp: 'อุปกรณ์ที่ได้รับจากใบสั่งซื้อ ลงทะเบียนในระบบทรัพย์สินแล้วกดเสร็จที่นี่', openAssets: 'เปิดระบบทรัพย์สิน', markDone: 'ลงทะเบียนแล้ว', holder: 'อยู่กับ', team: 'ทีม',
+  setApproval: 'ลำดับการอนุมัติ', setApprovalHelp: 'หัวหน้างานของผู้ขออนุมัติก่อนเสมอ ใบขอซื้อที่เกินจำนวนเงินจะต้องให้ผู้อนุมัติของขั้นนั้นอนุมัติด้วย เรียงตามจำนวนเงิน',
+  above: 'เกิน (บาท)', stepName: 'ชื่อขั้น', stepNameTh: 'ชื่อขั้น (ไทย)', approver: 'ผู้อนุมัติ', backup: 'ผู้แทน', addStep: '+ ขั้น', nobody: '— ยังไม่กำหนด —',
+  setQuotes: 'ใบเสนอราคา', quotesAbove: 'ใบสั่งซื้อที่เกิน (บาท)', quotesMin: 'ต้องมีใบเสนอราคาอย่างน้อย', singleOk: 'อนุญาตให้มีน้อยกว่ากำหนดเมื่อระบุเหตุผล',
+  setReview: 'การประเมินผู้ขายใน eGRC', reviewRule: 'เมื่อการประเมินไม่ผ่านหรือเลยกำหนด', rr_block: 'ห้ามออกใบสั่งซื้อ', rr_warn: 'เตือนเท่านั้น', rr_off: 'ไม่ตรวจ',
+  setChecks: 'การตรวจของทีม', itCheck: 'ฝ่ายไอทีตรวจใบขอซื้อที่มีรายการไอที', gaCheck: 'ฝ่ายธุรการตรวจใบขอซื้อที่มีวัสดุ เฟอร์นิเจอร์ หรืออุปกรณ์อาคาร',
+  setPo: 'การพิมพ์ใบสั่งซื้อ', poTerms: 'เงื่อนไขในใบสั่งซื้อ', poTermsTh: 'เงื่อนไขในใบสั่งซื้อ (ไทย)',
+  company: 'ข้อมูลบริษัทในใบพิมพ์มาจาก พัฒนาธุรกิจ > ตั้งค่า',
+  noAccess: 'ระบบจัดซื้อใช้ขอซื้อได้ทุกคน ส่วนงานหลังบ้านต้องได้รับสิทธิ์ที่ ผู้ดูแลระบบ > พนักงาน > สิทธิ์',
+  poTitle: 'PURCHASE ORDER', poTitleTh: 'ใบสั่งซื้อ', poNo: 'เลขที่', date: 'วันที่', to: 'ถึง', taxNo: 'เลขผู้เสียภาษี', deliverPrint: 'ส่งที่', signBuyer: 'ผู้สั่งซื้อ', signApprove: 'ผู้อนุมัติ', signSupplier: 'ผู้ขายรับทราบ',
+};
+export type TKey = keyof Dict;
+export const tx = (k: TKey) => (lang === 'th' ? th : en)[k];

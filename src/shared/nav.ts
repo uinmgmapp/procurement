@@ -1,0 +1,72 @@
+import { t } from './i18n';
+import { CONFIG } from './config';
+import type { Whoami } from './supabase';
+import type { NavGroup, NavItem } from './shell';
+
+/** What Dashboard and My work open in the current app, and how many items wait under My work. */
+export type ModNav = { dash: Partial<NavItem>; work: Partial<NavItem> };
+
+/**
+ * Navigation shared by every platform. It always starts with the same three items:
+ * Home (the Application Portal), Dashboard and My work (both for the app you are in).
+ * Use active 'home', 'dash' or 'work' for them.
+ * The Apps and Coming later groups show only on the portal's Home (apps: true).
+ */
+export function navGroups(me: Whoami, base: string, mod?: ModNav, apps = false): NavGroup[] {
+  const portal = base + '#';
+  const top: NavGroup = { items: [
+      { key: 'home', label: t('home2'), href: base, icon: 'home' },
+      { key: 'dash', label: t('dashboard'), href: portal + 'dashboard', icon: 'chart', ...(mod?.dash ?? {}) },
+      { key: 'work', label: t('myWork'), href: portal + 'mywork', icon: 'check', ...(mod?.work ?? {}) },
+      { key: 'profile', label: t('profileNav'), href: portal + 'profile', icon: 'user' },
+  ] };
+  if (!apps) return [top];
+  return [
+    top,
+    { title: t('selfApps'), items: selfApps(me, base).map(({ key, label, href, icon }) => ({ key, label, href, icon })) },
+    { title: t('funcApps'), items: funcApps(me, base).map(({ key, label, href, icon }) => ({ key, label, href, icon })) },
+  ];
+}
+
+export type AppTile = { key: string; label: string; sub: string; href: string; icon: string; abbr: string };
+
+/**
+ * Self Apps: what every employee uses for themselves. Each opens its page in the platform that serves it.
+ * The field app's Self tiles show the same set (apps/field), so keep the two in step.
+ */
+export function selfApps(me: Whoami, base: string): AppTile[] {
+  if (!me.employee) return [];
+  const x = (key: string, label: string, sub: string, href: string, icon: string, abbr: string): AppTile => ({ key, label: t(label as never), sub: t(sub as never), href: base + href, icon, abbr });
+  return [
+    x('leave', 'saLeave', 'saLeaveSub', 'employee/#leave', 'calendar', 'LV'),
+    x('time', 'saTime', 'saTimeSub', 'employee/#attendance', 'clock', 'TA'),
+    x('profile', 'saProfile', 'saProfileSub', 'employee/#details', 'user', 'MP'),
+    x('supplies', 'saSupplies', 'saSuppliesSub', 'employee/#supplies', 'bag', 'SU'),
+    x('myassets', 'saAssets', 'saAssetsSub', 'assets/#mine', 'box', 'MA'),
+    x('mytraining', 'saTraining', 'saTrainingSub', 'training/#mine', 'book', 'TR'),
+    x('itaccess', 'saIt', 'saItSub', 'it/#requests', 'key', 'IT'),
+    x('visitors', 'saVisitors', 'saVisitorsSub', 'employee/#visitors', 'idcard', 'VI'),
+    x('purchase', 'saPurchase', 'saPurchaseSub', 'procurement/#mine', 'cart', 'PR'),
+    x('incident', 'saIncident', 'saIncidentSub', 'employee/#incident', 'alert', 'RI'),
+    x('phone', 'saPhone', 'saPhoneSub', 'employee/#phone', 'phone', 'PH'),
+  ];
+}
+
+/** Functional Apps: each team's own platform, for the people who work in that team. Sorted by name. */
+export function funcApps(me: Whoami, base: string): AppTile[] {
+  const a = me.access;
+  const x = (key: string, label: string, sub: string, href: string, icon: string, abbr: string): AppTile => ({ key, label: t(label as never), sub: t(sub as never), href, icon, abbr });
+  return [
+    a.admin || a.portal === 'grc' ? x('egrc', 'tileEgrc', 'tileEgrcSub', CONFIG.egrcUrl, 'shield', 'GRC') : null,
+    a.admin || a.it || a.facility ? x('assets', 'tileAssets', 'tileAssetsSub', base + 'assets/', 'box', 'AS') : null,
+    a.admin || a.it ? x('it', 'tileIt', 'tileItSub', base + 'it/', 'monitor', 'IT') : null,
+    a.admin || a.facility ? x('facility', 'tileFac', 'tileFacSub', base + 'facility/', 'building', 'FM') : null,
+    a.admin || a.bizdev ? x('bizdev', 'tileBizdev', 'tileBizdevSub', base + 'bizdev/', 'target', 'BD') : null,
+    a.admin || a.training ? x('training', 'tileTraining', 'tileTrainingSub', base + 'training/', 'book', 'TR') : null,
+    a.admin || a.hr ? x('hr', 'tileHr', 'tileHrSub', base + 'hr/', 'briefcase', 'HR') : null,
+    a.admin || a.projects || ['head', 'salesadmin', 'implementation'].includes(a.bizdev ?? '') ? x('projects', 'tilePm', 'tilePmSub', base + 'projects/', 'kanban', 'PM') : null,
+    a.admin || a.procurement ? x('procurement', 'tileProc', 'tileProcSub', base + 'procurement/', 'cart', 'PC') : null,
+    a.admin || a.suppliers || ['admin', 'accounting'].includes(a.procurement ?? '') ? x('suppliers', 'tileSup', 'tileSupSub', base + 'suppliers/', 'truck', 'SP') : null,
+    a.admin ? x('admin', 'tileAdmin', 'tileAdminSub', base + 'admin/', 'lock', 'AD') : null,
+  ].filter((v): v is AppTile => Boolean(v)).sort((p, q) => p.label.localeCompare(q.label));
+}
