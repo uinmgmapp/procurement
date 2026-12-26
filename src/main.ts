@@ -57,7 +57,7 @@ const kpi = (v: string | number, l: string, tone = '', go?: () => void) =>
   h(go ? 'button' : 'div', { class: `kpi ${tone}`, onclick: go }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l));
 const oPill = (s: string) => h('span', { class: `pill ${s === 'received' ? 'grn' : s === 'issued' || s === 'partly_received' ? 'amb' : s === 'cancelled' ? 'red' : ''}` }, tx(('os_' + s) as TKey));
 const sName = (s: { name: string; name_th: string | null }) => (lang === 'th' && s.name_th ? s.name_th : s.name);
-const goTab = (k: Tab) => { tab = k; openReq = null; openOrder = null; history.replaceState(null, '', '#' + (k === 'dashboard' ? 'team' : k)); window.scrollTo(0, 0); render(); };
+const goTab = (k: Tab) => { tab = k; openReq = null; openOrder = null; history.replaceState(null, '', '#' + k); window.scrollTo(0, 0); render(); };
 const toOrder = () => lines.filter((l) => reqs.find((r) => r.id === l.req_id)?.status === 'approved' && (!l.order_id || l.order_status === 'cancelled'));
 const toApprove = () => (mine?.toApprove ?? []);
 const waitIntake = () => intake.filter((i) => i.status === 'waiting');
