@@ -34,7 +34,9 @@ type Tab = typeof TABS[number];
 const root = document.getElementById('app')!;
 let me: Whoami;
 let role = '';
-let tab: Tab = (TABS as readonly string[]).includes(location.hash.slice(1)) ? location.hash.slice(1) as Tab : 'mine';
+/** The page in the address: Self/Team in the menu opens the overview, shown as #team (old #dashboard links still work). */
+const hashKey = () => { const k = location.hash.slice(1); return k === 'team' ? 'dashboard' : k; };
+let tab: Tab = (TABS as readonly string[]).includes(hashKey()) ? hashKey() as Tab : 'mine';
 let mine: Mine | null = null;
 let reqs: Req[] = [], lines: Line[] = [], aps: Approval[] = [], orders: Order[] = [], olines: OLine[] = [], quotes: Quote[] = [], receipts: Receipt[] = [], intake: Intake[] = [];
 let sups: Supplier[] = [], sites: Site[] = [], people: Person[] = [];
@@ -55,7 +57,7 @@ const kpi = (v: string | number, l: string, tone = '', go?: () => void) =>
   h(go ? 'button' : 'div', { class: `kpi ${tone}`, onclick: go }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, l));
 const oPill = (s: string) => h('span', { class: `pill ${s === 'received' ? 'grn' : s === 'issued' || s === 'partly_received' ? 'amb' : s === 'cancelled' ? 'red' : ''}` }, tx(('os_' + s) as TKey));
 const sName = (s: { name: string; name_th: string | null }) => (lang === 'th' && s.name_th ? s.name_th : s.name);
-const goTab = (k: Tab) => { tab = k; openReq = null; openOrder = null; history.replaceState(null, '', '#' + k); window.scrollTo(0, 0); render(); };
+const goTab = (k: Tab) => { tab = k; openReq = null; openOrder = null; history.replaceState(null, '', '#' + (k === 'dashboard' ? 'team' : k)); window.scrollTo(0, 0); render(); };
 const toOrder = () => lines.filter((l) => reqs.find((r) => r.id === l.req_id)?.status === 'approved' && (!l.order_id || l.order_status === 'cancelled'));
 const toApprove = () => (mine?.toApprove ?? []);
 const waitIntake = () => intake.filter((i) => i.status === 'waiting');
