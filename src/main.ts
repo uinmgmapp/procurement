@@ -1,7 +1,7 @@
 import './shared/fonts';
 import './shared/styles.css';
 import './app.css';
-import { sb, whoami, errText, type Whoami } from './shared/supabase';
+import { sb, whoami, errText, type Whoami, can } from './shared/supabase';
 import { requireSession, signOut, notice, ensureMfa } from './shared/auth';
 import { h, mount, toast, fmtDate } from './shared/ui';
 import { t, lang } from './shared/i18n';
@@ -44,9 +44,11 @@ let cfg: Settings | null = null;
 let openReq: Req | null = null, openOrder: Order | null = null;
 let fOrd = 'open', fReq = 'pending';
 
-const back = () => ['admin', 'accounting'].includes(role);
+// what the person may do here (Admin > Users Management > Roles & rights)
+const may = (r: string) => can(me, 'procurement', r);
+const back = () => may('order.edit');
 const anyRole = () => Boolean(role);
-const isAdmin = () => role === 'admin';
+const isAdmin = () => may('settings');
 const isTeam = () => Boolean(me.access.admin || me.access.it || me.access.facility);
 const myId = () => me.employee!.id;
 const opt = (v: string, label: string, sel = false) => h('option', { value: v, selected: sel || undefined }, label);
@@ -275,11 +277,11 @@ function orderView(o: Order) {
     h('div', { class: 'filters' }, h('button', { class: 'btn', onclick: () => { openOrder = null; render(); } }, '← ' + tx('orders')),
       o.status !== 'draft' ? h('button', { class: 'btn', onclick: () => void printOrder(o, ls) }, tx('print')) : null,
       draft ? h('button', { class: 'btn', onclick: async () => { try { await save(); toast(tx('saved')); await refresh(); } catch { /* shown */ } } }, tx('save')) : null,
-      draft ? h('button', { class: 'btn p', onclick: async () => {
+      draft && may('order.issue') ? h('button', { class: 'btn p', onclick: async () => {
         if (!confirm(tx('issueQ'))) return; if (!(await ensureMfa(root, () => render()))) return;
         try { await save(); await rpc('pc_order_issue', { p_order: o.id }); toast(tx('issued')); await refresh(); } catch { await refresh(); } } }, tx('issue')) : null,
-      draft ? h('button', { class: 'btn ghost d', onclick: async () => { if (!confirm(tx('deleteDraftQ'))) return; try { await rpc('pc_order_cancel', { p_order: o.id, p_note: null }); openOrder = null; await refresh(); } catch { /* shown */ } } }, tx('deleteDraft')) : null,
-      back() && ['issued', 'partly_received'].includes(o.status) && !rs.length ? h('button', { class: 'btn ghost d', onclick: () => cancelOrder(o) }, tx('cancelOrder')) : null),
+      draft && may('order.cancel') ? h('button', { class: 'btn ghost d', onclick: async () => { if (!confirm(tx('deleteDraftQ'))) return; try { await rpc('pc_order_cancel', { p_order: o.id, p_note: null }); openOrder = null; await refresh(); } catch { /* shown */ } } }, tx('deleteDraft')) : null,
+      may('order.cancel') && ['issued', 'partly_received'].includes(o.status) && !rs.length ? h('button', { class: 'btn ghost d', onclick: () => cancelOrder(o) }, tx('cancelOrder')) : null),
     h('div', { class: 'row pad0' }, oPill(o.status), o.supplier_review !== 'not_needed' ? h('span', { class: `pill ${o.supplier_review === 'ok' ? 'grn' : o.supplier_review === 'pending' ? 'amb' : 'red'}` },
       `${tx('reviewState')}: ${tx(('rv_' + o.supplier_review) as TKey)}`) : null, o.review_note ? h('span', { class: 'mut sm' }, o.review_note) : null),
     o.status === 'draft' ? checks : null,
@@ -295,8 +297,8 @@ function orderView(o: Order) {
       qs.length ? h('ul', { class: 'list' }, qs.map((q) => h('li', null, h('div', { class: 'grow' }, q.supplier_name, q.chosen ? h('span', { class: 'pill grn' }, tx('chosen')) : null,
         h('div', { class: 'xs mut' }, [q.amount != null ? num(q.amount) : null, q.note].filter(Boolean).join(' · '))),
         q.file_path ? h('button', { class: 'btn sm', onclick: () => void openFile(q.file_path!) }, '📎') : null,
-        draft ? h('button', { class: 'btn sm ghost', onclick: async () => { try { await rpc('pc_quote_remove', { p_id: q.id }); await refresh(); } catch { /* shown */ } } }, '×') : null))) : null,
-      draft ? h('div', { class: 'row pad0' }, h('button', { class: 'btn sm', onclick: () => addQuote(o) }, tx('addQuote'))) : null,
+        draft && may('quote.edit') ? h('button', { class: 'btn sm ghost', onclick: async () => { try { await rpc('pc_quote_remove', { p_id: q.id }); await refresh(); } catch { /* shown */ } } }, '×') : null))) : null,
+      draft && may('quote.edit') ? h('div', { class: 'row pad0' }, h('button', { class: 'btn sm', onclick: () => addQuote(o) }, tx('addQuote'))) : null,
       draft || o.single_source ? field(tx('singleSource'), single, { full: true, help: tx('singleSourceHelp') }) : null,
     ] as Node[]),
     o.status !== 'draft' ? card(`${tx('receipts')} (${rs.length})`, rs.length ? h('ul', { class: 'list' }, rs.map((r) => h('li', null, h('div', { class: 'grow' }, h('span', { class: 'ref' }, r.ref), ' ', d(r.received_on),
