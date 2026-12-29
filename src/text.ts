@@ -1,7 +1,8 @@
 import { lang } from './shared/i18n';
 
 const en = {
-  title: 'Procurement', dashboard: 'Dashboard', work: 'My work', approvals: 'To approve', toorder: 'To order', orders: 'Purchase orders',
+  title: 'Procurement', dashboard: 'Dashboard', work: 'My work', approvals: 'To approve', receive: 'To receive', recordGr: 'Record goods received', kToReceive: 'Goods to receive', toRegister: 'register as asset after', toStock: 'goes into stock',
+  receiveHelp: 'Record goods when they arrive: Accounting for anything, IT for IT items, GA for furniture, building items and supplies. Supplies go into stock, equipment goes to Equipment to register, then the requester confirms on the request that they have it.', toorder: 'To order', orders: 'Purchase orders',
   requisitions: 'Requisitions', intake: 'Equipment received', settings: 'Settings',
   saved: 'Saved.', save: 'Save', cancel: 'Cancel', back: 'Back', search: 'Search', all: 'All', none: 'Nothing here.',
   kWaitAppr: 'Waiting for approval', kToOrder: 'Items to order', kDraft: 'Draft orders', kOpenPo: 'Orders waiting for goods', kIntake: 'Equipment to register', kMine: 'My open requests', kTeamAppr: 'Waiting for you in Team', vList: 'List', vCards: 'Cards', colClosed: 'Turned down or cancelled', moreInList: '{n} more, see List',
@@ -33,7 +34,8 @@ const en = {
 };
 type Dict = Record<keyof typeof en, string>;
 const th: Dict = {
-  title: 'จัดซื้อ', dashboard: 'แดชบอร์ด', work: 'งานของฉัน', approvals: 'รออนุมัติ', toorder: 'รอสั่งซื้อ', orders: 'ใบสั่งซื้อ',
+  title: 'จัดซื้อ', dashboard: 'แดชบอร์ด', work: 'งานของฉัน', approvals: 'รออนุมัติ', receive: 'รอรับสินค้า', recordGr: 'บันทึกการรับสินค้า', kToReceive: 'สินค้ารอรับ', toRegister: 'ลงทะเบียนทรัพย์สินหลังรับ', toStock: 'เข้าสต็อก',
+  receiveHelp: 'บันทึกเมื่อสินค้ามาถึง: ฝ่ายบัญชีรับได้ทุกรายการ ฝ่ายไอทีรับรายการไอที ฝ่ายธุรการรับเฟอร์นิเจอร์ อุปกรณ์อาคาร และวัสดุสิ้นเปลือง วัสดุเข้าสต็อก อุปกรณ์ไปที่รายการรอลงทะเบียน แล้วผู้ขอยืนยันการรับในใบขอซื้อ', toorder: 'รอสั่งซื้อ', orders: 'ใบสั่งซื้อ',
   requisitions: 'ใบขอซื้อ', intake: 'อุปกรณ์ที่ได้รับ', settings: 'ตั้งค่า',
   saved: 'บันทึกแล้ว', save: 'บันทึก', cancel: 'ยกเลิก', back: 'กลับ', search: 'ค้นหา', all: 'ทั้งหมด', none: 'ไม่มีรายการ',
   kWaitAppr: 'รออนุมัติ', kToOrder: 'รายการรอสั่งซื้อ', kDraft: 'ใบสั่งซื้อร่าง', kOpenPo: 'ใบสั่งซื้อที่รอรับของ', kIntake: 'อุปกรณ์รอลงทะเบียน', kMine: 'คำขอที่ยังไม่เสร็จของฉัน', kTeamAppr: 'รอคุณใน Team', vList: 'รายการ', vCards: 'การ์ด', colClosed: 'ไม่อนุมัติหรือยกเลิก', moreInList: 'อีก {n} รายการ ดูในมุมมองรายการ',

@@ -8,7 +8,7 @@ import { t, lang } from './shared/i18n';
 import { shell, card, field, sheet } from './shared/shell';
 import { navGroups } from './shared/nav';
 import { tx, type TKey } from './text';
-import { loadMine, reqView, reqPill, type Mine, type Req, type Line, type Approval, type Cat } from './pr';
+import { loadMine, reqView, reqPill, receiveSheet, type Order as GOrder, type OLine as GLine, type Mine, type Req, type Line, type Approval, type Cat } from './pr';
 
 type Supplier = { id: string; code: string; name: string; name_th: string | null; status: string; review_state: string; payment_terms: string | null };
 type Order = { id: string; ref: string | null; supplier_id: string; supplier_code: string; supplier_name: string; supplier_name_th: string | null; supplier_address: string | null;
@@ -29,7 +29,7 @@ type Settings = { ladder: Step[]; it_mgr_id: string | null; it_mgr_backup_id: st
   po_terms: string; po_terms_th: string; categories: Cat[] };
 type Checks = { subtotal: number; quotes: number; review: string; blocks: string[]; warnings: string[] };
 
-const TABS = ['dashboard', 'work', 'approvals', 'toorder', 'orders', 'requisitions', 'intake', 'settings'] as const;
+const TABS = ['dashboard', 'work', 'requisitions', 'approvals', 'toorder', 'orders', 'receive', 'intake', 'settings'] as const;
 type Tab = typeof TABS[number];
 
 const root = document.getElementById('app')!;
@@ -42,6 +42,9 @@ let mine: Mine | null = null;
 let reqs: Req[] = [], lines: Line[] = [], aps: Approval[] = [], orders: Order[] = [], olines: OLine[] = [], quotes: Quote[] = [], receipts: Receipt[] = [], intake: Intake[] = [];
 let sups: Supplier[] = [], sites: Site[] = [], people: Person[] = [];
 let cfg: Settings | null = null;
+/** open orders with lines this person can record as received (Accounting, IT for IT items, GA for building items and supplies) */
+type Recv = GOrder & { site_name: string | null; lines: (GLine & { category: string; is_asset: boolean })[] };
+let toRecv: Recv[] = [];
 let openReq: Req | null = null, openOrder: Order | null = null;
 let fOrd = 'open', fReq = 'pending';
 /** Purchase orders and Requisitions: rows or status cards, kept per browser. */
@@ -69,7 +72,9 @@ const toOrder = () => lines.filter((l) => reqs.find((r) => r.id === l.req_id)?.s
 const toApprove = () => (mine?.checks ?? []);
 const checkRight = () => may('approve.unassigned') || can(me, 'it', 'purchase.check') || can(me, 'facility', 'purchase.check');
 const waitIntake = () => intake.filter((i) => i.status === 'waiting');
-const workCount = () => toApprove().length + (back() ? toOrder().length : 0) + waitIntake().length;
+const recvLines = () => toRecv.reduce((n, o) => n + o.lines.length, 0);
+const canRecv = () => can(me, 'it', 'intake.register') || can(me, 'facility', 'intake.register') || [cfg?.acct_id, cfg?.acct_backup_id].includes(myId());
+const workCount = () => toApprove().length + (back() ? toOrder().length : 0) + waitIntake().length + recvLines();
 
 async function rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await sb.rpc(fn, args);
@@ -91,6 +96,7 @@ function allowed(k: Tab) {
   if (['work', 'dashboard'].includes(k)) return true;
   if (k === 'approvals') return checkRight() || toApprove().length > 0;
   if (k === 'intake') return isTeam() || anyRole();
+  if (k === 'receive') return canRecv() || toRecv.length > 0;
   if (k === 'settings') return isAdmin();
   if (k === 'toorder') return back();
   return anyRole();
@@ -117,6 +123,7 @@ async function loadAll() {
     reqs = rq.data as Req[]; lines = ln.data as Line[]; aps = ap.data as Approval[]; orders = od.data as Order[]; olines = ol.data as OLine[];
     quotes = (qt.data ?? []) as Quote[]; receipts = (rc.data ?? []) as Receipt[]; sups = (su.data ?? []) as Supplier[]; sites = (st.data ?? []) as Site[]; people = (pp.data ?? []) as Person[];
   }
+  toRecv = ((await sb.rpc('pc_to_receive')).data ?? []) as Recv[];
   const it = await sb.from('pc_asset_intake').select('*').order('created_at', { ascending: false }).limit(2000);
   intake = (it.data ?? []) as Intake[];
   if (openOrder) openOrder = orders.find((o) => o.id === openOrder!.id) ?? null;
@@ -130,17 +137,17 @@ function render() {
     root, active: tab === 'dashboard' ? 'dash' : tab === 'work' ? 'work' : 'pc', brand: tx('title'),
     groups: navGroups(me, '../', { dash: { href: undefined, onclick: () => goTab('dashboard') }, work: { href: undefined, onclick: () => goTab('work'), count: workCount() || undefined } }),
     title: openOrder ? `${openOrder.ref ?? tx('os_draft')} · ${openOrder.supplier_name}` : openReq ? openReq.ref : tx(tab), crumb: tx('title'), user: me.employee?.email ?? '', onLang: render, tab,
-    tabs: tabs.map((k) => ({ key: k, label: tx(k), onclick: () => goTab(k), count: k === 'approvals' ? toApprove().length || undefined : k === 'toorder' ? toOrder().length || undefined : k === 'intake' ? waitIntake().length || undefined : undefined })),
+    tabs: tabs.map((k) => ({ key: k, label: tx(k), onclick: () => goTab(k), count: k === 'approvals' ? toApprove().length || undefined : k === 'toorder' ? toOrder().length || undefined : k === 'intake' ? waitIntake().length || undefined : k === 'receive' ? recvLines() || undefined : undefined })),
   });
   const body = openOrder ? orderView(openOrder) : openReq ? reqDetail(openReq)
     : tab === 'dashboard' ? dashboardView() : tab === 'work' ? workView() : tab === 'approvals' ? approvalsView()
-    : tab === 'toorder' ? toOrderView() : tab === 'orders' ? ordersView() : tab === 'requisitions' ? reqsView() : tab === 'intake' ? intakeView() : settingsView();
+    : tab === 'toorder' ? toOrderView() : tab === 'orders' ? ordersView() : tab === 'requisitions' ? reqsView() : tab === 'receive' ? receiveView() : tab === 'intake' ? intakeView() : settingsView();
   mount(view, body);
 }
 
 // ---------- self ----------
 function reqDetail(r: Req) {
-  const m: Mine = anyRole() ? { reqs, lines, approvals: aps, toApprove: mine?.toApprove ?? [], checks: toApprove(), goods: mine?.goods ?? [], cats: cfg?.categories ?? [] } : mine!;
+  const m: Mine = anyRole() ? { reqs, lines, approvals: aps, toApprove: mine?.toApprove ?? [], checks: toApprove(), ready: mine?.ready ?? [], cats: cfg?.categories ?? [] } : mine!;
   const withLines = { ...m, lines: m.lines.length ? m.lines : lines, approvals: m.approvals.length ? m.approvals : aps };
   return reqView(r, withLines, { back: () => { openReq = null; render(); }, again: () => void refresh(), myId: myId(), ensureMfa: () => ensureMfa(root, () => render()) });
 }
@@ -171,8 +178,20 @@ function workView() {
   return [
     toApprove().length ? card(`${tx('approvals')} (${toApprove().length})`, h('div', { class: 'row pad0' }, h('button', { class: 'btn', onclick: () => goTab('approvals') }, tx('approvals')))) : null,
     back() && toOrder().length ? card(`${tx('kToOrder')} (${toOrder().length})`, h('div', { class: 'row pad0' }, h('button', { class: 'btn', onclick: () => goTab('toorder') }, tx('toorder')))) : null,
+    recvLines() ? card(`${tx('kToReceive')} (${recvLines()})`, h('div', { class: 'row pad0' }, h('button', { class: 'btn', onclick: () => goTab('receive') }, tx('receive')))) : null,
     waitIntake().length ? card(`${tx('kIntake')} (${waitIntake().length})`, h('div', { class: 'row pad0' }, h('button', { class: 'btn', onclick: () => goTab('intake') }, tx('intake')))) : null,
   ].filter(Boolean) as Node[];
+}
+
+// ---------- goods received ----------
+function receiveView() {
+  return [h('div', { class: 'mut sm' }, tx('receiveHelp')),
+    ...toRecv.map((o) => card(`${o.ref ?? ''} · ${o.supplier_name ?? ''}`, [
+      h('ul', { class: 'list' }, o.lines.map((l) => h('li', null, h('div', { class: 'grow' }, h('div', null, l.description),
+        h('div', { class: 'xs mut' }, [`${num(l.received_qty)} / ${num(l.qty)} ${l.unit}`, l.req_ref, l.requester_name, l.is_asset ? tx('toRegister') : l.category === 'stock' ? tx('toStock') : null].filter(Boolean).join(' · ')))))),
+      h('div', { class: 'row' }, h('button', { class: 'btn p', onclick: () => receiveSheet(o, o.lines.map((l) => ({ ...l, qty: Number(l.qty), received_qty: Number(l.received_qty) })), () => void refresh(), () => ensureMfa(root, () => render())) }, tx('recordGr'))),
+    ] as Node[], { flush: true })),
+    toRecv.length ? null : h('div', { class: 'empty' }, tx('none'))].filter(Boolean) as Node[];
 }
 
 // ---------- list or cards ----------
