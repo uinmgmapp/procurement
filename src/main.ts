@@ -24,7 +24,7 @@ type Intake = { id: string; team: string; description: string; qty: number; site
 type Site = { id: string; code: string; name: string };
 type Person = { id: string; full_name: string; employee_no: string | null; position: string | null };
 type Step = { above: number; label: string; label_th?: string | null; approver_id?: string | null; backup_id?: string | null };
-type Settings = { ladder: Step[]; it_mgr_id: string | null; it_mgr_backup_id: string | null; acct_id: string | null; acct_backup_id: string | null; md_id: string | null; md_backup_id: string | null; md_above: number;
+type Settings = { ladder: Step[]; it_mgr_id: string | null; it_mgr_backup_id: string | null; acct_id: string | null; acct_backup_id: string | null; md_id: string | null; md_backup_id: string | null; md_above: number; sup_self?: boolean;
   quotes_above: number; quotes_min: number; single_source: boolean; review_rule: string; it_check: boolean; ga_check: boolean; vat_pct: number;
   po_terms: string; po_terms_th: string; categories: Cat[] };
 type Checks = { subtotal: number; quotes: number; review: string; blocks: string[]; warnings: string[] };
@@ -426,6 +426,7 @@ function settingsView() {
   const who = (v?: string | null) => h('select', null, opt('', tx('nobody')), people.map((p) => opt(p.id, `${p.full_name}${p.position ? ' · ' + p.position : ''}`, p.id === v))) as HTMLSelectElement;
   // approval chain: supervisor (from HR), IT division manager for IT items, Accounting, Managing Director (final)
   const itm = who(s.it_mgr_id), itb = who(s.it_mgr_backup_id), ac = who(s.acct_id), acb = who(s.acct_backup_id), md = who(s.md_id), mdb = who(s.md_backup_id);
+  const supSelf = h('input', { type: 'checkbox', checked: s.sup_self || undefined }) as HTMLInputElement;
   const mdAbove = h('input', { type: 'number', min: '0', step: '1', value: String(s.md_above ?? 0) }) as HTMLInputElement;
   const apRow = (title: string, help: string, a: HTMLSelectElement, b: HTMLSelectElement, extra?: Node) => h('div', { class: 'apstep' },
     h('div', { class: 'b' }, title), h('div', { class: 'xs mut' }, help), h('div', { class: 'fg' }, field(tx('approver'), a), field(tx('backup'), b), extra ?? null));
@@ -437,7 +438,7 @@ function settingsView() {
   const te = h('textarea', { rows: 3 }, s.po_terms ?? '') as HTMLTextAreaElement, tt = h('textarea', { rows: 3 }, s.po_terms_th ?? '') as HTMLTextAreaElement;
   return [
     card(tx('setApproval'), [h('div', { class: 'mut sm' }, tx('chainHelp')),
-      h('div', { class: 'apstep' }, h('div', { class: 'b' }, `1. ${tx('apSup')}`), h('div', { class: 'xs mut' }, tx('apSupHelp'))),
+      h('div', { class: 'apstep' }, h('div', { class: 'b' }, `1. ${tx('apSup')}`), h('div', { class: 'xs mut' }, tx('apSupHelp')), h('label', { class: 'chk' }, supSelf, ' ', tx('supSelf')), h('div', { class: 'xs mut' }, tx('supSelfHelp'))),
       apRow(`2. ${tx('apIt')}`, tx('apItHelp'), itm, itb, h('label', { class: 'chk' }, itc, ' ', tx('itCheck'))),
       apRow(`3. ${tx('apAcct')}`, tx('apAcctHelp'), ac, acb),
       apRow(`4. ${tx('apMd')}`, tx('apMdHelp'), md, mdb, field(tx('mdAbove'), mdAbove)),
@@ -450,7 +451,7 @@ function settingsView() {
       if (!(await ensureMfa(root, () => render()))) return;
       try {
         cfg = await rpc<Settings>('pc_settings_save', { p: { it_mgr_id: itm.value || null, it_mgr_backup_id: itb.value || null, acct_id: ac.value || null, acct_backup_id: acb.value || null,
-          md_id: md.value || null, md_backup_id: mdb.value || null, md_above: Number(mdAbove.value) || 0, quotes_above: Number(qa.value), quotes_min: Number(qm.value), single_source: ss.checked, review_rule: rr.value,
+          md_id: md.value || null, md_backup_id: mdb.value || null, md_above: Number(mdAbove.value) || 0, sup_self: supSelf.checked, quotes_above: Number(qa.value), quotes_min: Number(qm.value), single_source: ss.checked, review_rule: rr.value,
           it_check: itc.checked, ga_check: gac.checked, vat_pct: Number(vat.value), po_terms: te.value, po_terms_th: tt.value } });
         toast(tx('saved')); render();
       } catch { /* shown */ }
