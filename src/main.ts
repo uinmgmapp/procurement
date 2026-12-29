@@ -8,7 +8,7 @@ import { t, lang } from './shared/i18n';
 import { shell, card, field, sheet } from './shared/shell';
 import { navGroups } from './shared/nav';
 import { tx, type TKey } from './text';
-import { loadMine, mineView, reqView, newReqSheet, reqPill, type Mine, type Req, type Line, type Approval, type Cat } from './pr';
+import { loadMine, reqView, reqPill, type Mine, type Req, type Line, type Approval, type Cat } from './pr';
 
 type Supplier = { id: string; code: string; name: string; name_th: string | null; status: string; review_state: string; payment_terms: string | null };
 type Order = { id: string; ref: string | null; supplier_id: string; supplier_code: string; supplier_name: string; supplier_name_th: string | null; supplier_address: string | null;
@@ -28,7 +28,7 @@ type Settings = { ladder: Step[]; quotes_above: number; quotes_min: number; sing
   po_terms: string; po_terms_th: string; categories: Cat[] };
 type Checks = { subtotal: number; quotes: number; review: string; blocks: string[]; warnings: string[] };
 
-const TABS = ['dashboard', 'work', 'mine', 'approvals', 'toorder', 'orders', 'requisitions', 'intake', 'settings'] as const;
+const TABS = ['dashboard', 'work', 'approvals', 'toorder', 'orders', 'requisitions', 'intake', 'settings'] as const;
 type Tab = typeof TABS[number];
 
 const root = document.getElementById('app')!;
@@ -36,13 +36,16 @@ let me: Whoami;
 let role = '';
 /** The page in the address: Self/Team in the menu opens the overview, shown as #team (old #dashboard links still work). */
 const hashKey = () => { const k = location.hash.slice(1); return k === 'team' ? 'dashboard' : k; };
-let tab: Tab = (TABS as readonly string[]).includes(hashKey()) ? hashKey() as Tab : 'mine';
+let tab: Tab = (TABS as readonly string[]).includes(hashKey()) ? hashKey() as Tab : 'dashboard';
 let mine: Mine | null = null;
 let reqs: Req[] = [], lines: Line[] = [], aps: Approval[] = [], orders: Order[] = [], olines: OLine[] = [], quotes: Quote[] = [], receipts: Receipt[] = [], intake: Intake[] = [];
 let sups: Supplier[] = [], sites: Site[] = [], people: Person[] = [];
 let cfg: Settings | null = null;
 let openReq: Req | null = null, openOrder: Order | null = null;
 let fOrd = 'open', fReq = 'pending';
+/** Purchase orders and Requisitions: rows or status cards, kept per browser. */
+let oView = localStorage.getItem('pc.view.orders') === 'cards' ? 'cards' : 'list';
+let rView = localStorage.getItem('pc.view.reqs') === 'cards' ? 'cards' : 'list';
 
 // what the person may do here (Admin > Users Management > Roles & rights)
 const may = (r: string) => can(me, 'procurement', r);
@@ -61,9 +64,11 @@ const oPill = (s: string) => h('span', { class: `pill ${s === 'received' ? 'grn'
 const sName = (s: { name: string; name_th: string | null }) => (lang === 'th' && s.name_th ? s.name_th : s.name);
 const goTab = (k: Tab) => { tab = k; openReq = null; openOrder = null; history.replaceState(null, '', '#' + k); window.scrollTo(0, 0); render(); };
 const toOrder = () => lines.filter((l) => reqs.find((r) => r.id === l.req_id)?.status === 'approved' && (!l.order_id || l.order_status === 'cancelled'));
-const toApprove = () => (mine?.toApprove ?? []);
+/** steps decided by role here (IT/GA check, steps with no approver set); named approvers decide in Workplace > Team */
+const toApprove = () => (mine?.checks ?? []);
+const checkRight = () => may('approve.unassigned') || can(me, 'it', 'purchase.check') || can(me, 'facility', 'purchase.check');
 const waitIntake = () => intake.filter((i) => i.status === 'waiting');
-const workCount = () => toApprove().length + (mine?.goods.length ?? 0) + (back() ? toOrder().length : 0) + waitIntake().length;
+const workCount = () => toApprove().length + (back() ? toOrder().length : 0) + waitIntake().length;
 
 async function rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await sb.rpc(fn, args);
@@ -77,12 +82,13 @@ async function start() {
   if (!me.employee) { notice(root, tx('title'), t('notLinked'), h('button', { class: 'go', onclick: signOut }, t('signOut'))); return; }
   role = ((await sb.rpc('pc_my_role')).data as string | null) ?? '';
   try { await loadAll(); } catch (e) { notice(root, tx('title'), errText(e), h('a', { class: 'go', href: '../' }, '← ' + t('appName'))); return; }
-  if (!allowed(tab)) tab = 'mine';
+  if (!allowed(tab)) tab = 'dashboard';
   render();
 }
 
 function allowed(k: Tab) {
-  if (['mine', 'approvals', 'work', 'dashboard'].includes(k)) return true;
+  if (['work', 'dashboard'].includes(k)) return true;
+  if (k === 'approvals') return checkRight() || toApprove().length > 0;
   if (k === 'intake') return isTeam() || anyRole();
   if (k === 'settings') return isAdmin();
   if (k === 'toorder') return back();
@@ -126,23 +132,20 @@ function render() {
     tabs: tabs.map((k) => ({ key: k, label: tx(k), onclick: () => goTab(k), count: k === 'approvals' ? toApprove().length || undefined : k === 'toorder' ? toOrder().length || undefined : k === 'intake' ? waitIntake().length || undefined : undefined })),
   });
   const body = openOrder ? orderView(openOrder) : openReq ? reqDetail(openReq)
-    : tab === 'dashboard' ? dashboardView() : tab === 'work' ? workView() : tab === 'mine' ? myView() : tab === 'approvals' ? approvalsView()
+    : tab === 'dashboard' ? dashboardView() : tab === 'work' ? workView() : tab === 'approvals' ? approvalsView()
     : tab === 'toorder' ? toOrderView() : tab === 'orders' ? ordersView() : tab === 'requisitions' ? reqsView() : tab === 'intake' ? intakeView() : settingsView();
   mount(view, body);
 }
 
 // ---------- self ----------
-function myView() {
-  return mineView(mine, { open: (r) => { openReq = r; render(); }, again: () => void refresh(), newReq: () => void newReqSheet(cfg?.categories ?? [], null, () => void refresh()) });
-}
 function reqDetail(r: Req) {
-  const m: Mine = anyRole() ? { reqs, lines, approvals: aps, toApprove: toApprove(), goods: mine?.goods ?? [], cats: cfg?.categories ?? [] } : mine!;
+  const m: Mine = anyRole() ? { reqs, lines, approvals: aps, toApprove: mine?.toApprove ?? [], checks: toApprove(), goods: mine?.goods ?? [], cats: cfg?.categories ?? [] } : mine!;
   const withLines = { ...m, lines: m.lines.length ? m.lines : lines, approvals: m.approvals.length ? m.approvals : aps };
   return reqView(r, withLines, { back: () => { openReq = null; render(); }, again: () => void refresh(), myId: myId(), ensureMfa: () => ensureMfa(root, () => render()) });
 }
 function approvalsView() {
   const rows = toApprove();
-  return [card(`${tx('approvals')} (${rows.length})`, rows.length ? h('ul', { class: 'list' }, rows.map((r) => h('li', { class: 'r', onclick: () => { openReq = r; render(); } },
+  return [h('div', { class: 'mut sm' }, tx('apprHelp')), card(`${tx('approvals')} (${rows.length})`, rows.length ? h('ul', { class: 'list' }, rows.map((r) => h('li', { class: 'r', onclick: () => { openReq = r; render(); } },
     h('div', { class: 'grow' }, h('div', null, h('span', { class: 'ref' }, r.ref), ' ', r.employee_name), h('div', { class: 'xs mut' }, [num(r.total), r.reason.slice(0, 80)].join(' · '))),
     reqPill(r.status)))) : h('div', { class: 'empty' }, tx('none')), { flush: true })];
 }
@@ -152,8 +155,9 @@ function dashboardView() {
   const open = orders.filter((o) => ['issued', 'partly_received'].includes(o.status));
   return [
     h('div', { class: 'kpis' },
-      kpi((mine?.reqs ?? []).filter((r) => !['received', 'rejected', 'cancelled'].includes(r.status)).length, tx('kMine'), '', () => goTab('mine')),
-      kpi(toApprove().length, tx('approvals'), toApprove().length ? 'amb' : '', () => goTab('approvals')),
+      kpi((mine?.reqs ?? []).filter((r) => !['received', 'rejected', 'cancelled'].includes(r.status)).length, tx('kMine'), '', () => { location.href = '../employee/#purchase'; }),
+      (mine?.toApprove.length ?? 0) ? kpi(mine!.toApprove.length, tx('kTeamAppr'), 'amb', () => { location.href = '../#team'; }) : null,
+      allowed('approvals') ? kpi(toApprove().length, tx('approvals'), toApprove().length ? 'amb' : '', () => goTab('approvals')) : null,
       anyRole() ? kpi(reqs.filter((r) => r.status === 'pending').length, tx('kWaitAppr'), '', () => { fReq = 'pending'; goTab('requisitions'); }) : null,
       back() ? kpi(toOrder().length, tx('kToOrder'), toOrder().length ? 'amb' : '', () => goTab('toorder')) : null,
       anyRole() ? kpi(orders.filter((o) => o.status === 'draft').length, tx('kDraft'), '', () => { fOrd = 'draft'; goTab('orders'); }) : null,
@@ -164,18 +168,45 @@ function dashboardView() {
 }
 function workView() {
   return [
-    ...mineView(mine, { open: (r) => { openReq = r; render(); }, again: () => void refresh(), newReq: () => void newReqSheet(cfg?.categories ?? [], null, () => void refresh()) }).slice(1, 3),
+    toApprove().length ? card(`${tx('approvals')} (${toApprove().length})`, h('div', { class: 'row pad0' }, h('button', { class: 'btn', onclick: () => goTab('approvals') }, tx('approvals')))) : null,
     back() && toOrder().length ? card(`${tx('kToOrder')} (${toOrder().length})`, h('div', { class: 'row pad0' }, h('button', { class: 'btn', onclick: () => goTab('toorder') }, tx('toorder')))) : null,
     waitIntake().length ? card(`${tx('kIntake')} (${waitIntake().length})`, h('div', { class: 'row pad0' }, h('button', { class: 'btn', onclick: () => goTab('intake') }, tx('intake')))) : null,
   ].filter(Boolean) as Node[];
+}
+
+// ---------- list or cards ----------
+/** List | Cards above Purchase orders and Requisitions; the choice is kept per browser. */
+function viewStrip(which: 'orders' | 'reqs') {
+  const cur = which === 'orders' ? oView : rView;
+  const set = (v: string) => { if (which === 'orders') oView = v; else rView = v; localStorage.setItem(`pc.view.${which}`, v); render(); };
+  return h('div', { class: 'ptabs' }, (['list', 'cards'] as const).map((k) => h('button', { class: cur === k ? 'on' : '', onclick: () => set(k) }, tx(k === 'list' ? 'vList' : 'vCards'))));
+}
+type BCard = { ref: string; title: string; line: string; foot: string; open: () => void };
+const MAXC = 60;
+/** Status columns of cards, like the Leads pipeline in Business Development. */
+function board(cols: { title: string; sub: string; cards: BCard[] }[]) {
+  return h('div', { class: 'board' }, cols.map((c) => h('div', { class: 'col' },
+    h('div', { class: 'colhd' }, h('b', null, c.title), h('span', { class: 'xs mut' }, c.sub)),
+    c.cards.slice(0, MAXC).map((x) => h('button', { class: 'lcard', onclick: x.open },
+      h('div', { class: 'xs mut' }, x.ref), h('div', { class: 'b' }, x.title), x.line ? h('div', { class: 'sm' }, x.line) : null, h('div', { class: 'xs mut' }, x.foot))),
+    c.cards.length > MAXC ? h('div', { class: 'xs mut' }, tx('moreInList').replace('{n}', String(c.cards.length - MAXC))) : null)));
 }
 
 // ---------- requisitions (back office) ----------
 function reqsView() {
   const sel = h('select', null, ['pending', 'approved', 'ordered', 'received', 'rejected', 'cancelled', ''].map((s) => opt(s, s ? reqPill(s).textContent ?? s : tx('all'), s === fReq))) as HTMLSelectElement;
   sel.addEventListener('change', () => { fReq = sel.value; render(); });
+  if (rView === 'cards') {
+    const cols: [string, string[]][] = [['pending', ['pending']], ['approved', ['approved']], ['ordered', ['ordered']], ['received', ['received']], ['closed', ['rejected', 'cancelled']]];
+    return [viewStrip('reqs'), board(cols.map(([k, ss]) => {
+      const col = reqs.filter((r) => ss.includes(r.status));
+      return { title: k === 'closed' ? tx('colClosed') : reqPill(k).textContent ?? k, sub: `${col.length} · ฿${num(col.reduce((n, r) => n + Number(r.total), 0))}`,
+        cards: col.map((r) => ({ ref: r.ref, title: r.employee_name, line: r.reason.slice(0, 60),
+          foot: [num(r.total), r.status === 'pending' && r.waiting_on ? r.waiting_on : d(r.created_at), ss.length > 1 ? reqPill(r.status).textContent : null].filter(Boolean).join(' · '), open: () => { openReq = r; window.scrollTo(0, 0); render(); } })) };
+    }))];
+  }
   const rows = reqs.filter((r) => !fReq || r.status === fReq);
-  return [h('div', { class: 'filters' }, sel),
+  return [viewStrip('reqs'), h('div', { class: 'filters' }, sel),
     card(`${tx('requisitions')} (${rows.length})`, rows.length ? h('ul', { class: 'list' }, rows.map((r) => h('li', { class: 'r', onclick: () => { openReq = r; render(); } },
       h('div', { class: 'grow' }, h('div', null, h('span', { class: 'ref' }, r.ref), ' ', r.employee_name, r.unit_name ? h('span', { class: 'mut' }, ` · ${r.unit_name}`) : null),
         h('div', { class: 'xs mut' }, [num(r.total), d(r.created_at), r.status === 'pending' && r.waiting_on ? r.waiting_on : null, r.reason.slice(0, 60)].filter(Boolean).join(' · '))),
@@ -228,8 +259,16 @@ function makeOrder(ids: string[]) {
 function ordersView() {
   const sel = h('select', null, [['open', tx('kOpenPo')], ['draft', tx('os_draft')], ['received', tx('os_received')], ['cancelled', tx('os_cancelled')], ['', tx('all')]].map(([v, l]) => opt(v, l, v === fOrd))) as HTMLSelectElement;
   sel.addEventListener('change', () => { fOrd = sel.value; render(); });
+  if (oView === 'cards') {
+    return [viewStrip('orders'), board(['draft', 'issued', 'partly_received', 'received', 'cancelled'].map((k) => {
+      const col = orders.filter((o) => o.status === k);
+      return { title: tx(('os_' + k) as TKey), sub: `${col.length} · ฿${num(col.reduce((n, o) => n + Number(o.subtotal), 0))}`,
+        cards: col.map((o) => ({ ref: o.ref ?? tx('os_draft'), title: o.supplier_name, line: o.site_name ?? '',
+          foot: [num(o.subtotal), o.deliver_by ? `${t('wBy')} ${d(o.deliver_by)}` : d(o.issued_at ?? o.created_at)].filter(Boolean).join(' · '), open: () => { openOrder = o; window.scrollTo(0, 0); render(); } })) };
+    }))];
+  }
   const rows = orders.filter((o) => !fOrd || (fOrd === 'open' ? ['issued', 'partly_received'].includes(o.status) : o.status === fOrd));
-  return [h('div', { class: 'filters' }, sel),
+  return [viewStrip('orders'), h('div', { class: 'filters' }, sel),
     card(`${tx('orders')} (${rows.length})`, rows.length ? h('ul', { class: 'list' }, rows.map((o) => h('li', { class: 'r', onclick: () => { openOrder = o; window.scrollTo(0, 0); render(); } },
       h('div', { class: 'grow' }, h('div', null, h('span', { class: 'ref' }, o.ref ?? tx('os_draft')), ' ', o.supplier_name),
         h('div', { class: 'xs mut' }, [num(o.subtotal), o.site_name, o.deliver_by ? `${t('wBy')} ${d(o.deliver_by)}` : null, d(o.issued_at ?? o.created_at)].filter(Boolean).join(' · '))),

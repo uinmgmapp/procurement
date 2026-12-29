@@ -1,10 +1,11 @@
 import { lang } from './shared/i18n';
 
 const en = {
-  title: 'Procurement', dashboard: 'Dashboard', work: 'My work', mine: 'My requests', approvals: 'Approvals', toorder: 'To order', orders: 'Purchase orders',
+  title: 'Procurement', dashboard: 'Dashboard', work: 'My work', approvals: 'To approve', toorder: 'To order', orders: 'Purchase orders',
   requisitions: 'Requisitions', intake: 'Equipment received', settings: 'Settings',
   saved: 'Saved.', save: 'Save', cancel: 'Cancel', back: 'Back', search: 'Search', all: 'All', none: 'Nothing here.',
-  kWaitAppr: 'Waiting for approval', kToOrder: 'Items to order', kDraft: 'Draft orders', kOpenPo: 'Orders waiting for goods', kIntake: 'Equipment to register', kMine: 'My open requests',
+  kWaitAppr: 'Waiting for approval', kToOrder: 'Items to order', kDraft: 'Draft orders', kOpenPo: 'Orders waiting for goods', kIntake: 'Equipment to register', kMine: 'My open requests', kTeamAppr: 'Waiting for you in Team', vList: 'List', vCards: 'Cards', colClosed: 'Turned down or cancelled', moreInList: '{n} more, see List',
+  apprHelp: 'IT and GA checks, and steps with no approver set. Supervisors and named approvers decide in Workplace > Team.',
   toOrderHelp: 'Approved requisition items that are not on an order yet. Tick the items for one supplier and make an order.',
   makeOrder: 'Make order', pickLines: 'Tick at least one item.', supplier: 'Supplier', pickSupplier: 'Choose the supplier', noSuppliers: 'Add the supplier in Suppliers first.',
   deliverSite: 'Deliver to site', deliverTo: 'Delivery address or note', deliverBy: 'Deliver by', paymentTerms: 'Payment terms', note: 'Note', vat: 'VAT %',
@@ -32,10 +33,11 @@ const en = {
 };
 type Dict = Record<keyof typeof en, string>;
 const th: Dict = {
-  title: 'จัดซื้อ', dashboard: 'แดชบอร์ด', work: 'งานของฉัน', mine: 'คำขอของฉัน', approvals: 'การอนุมัติ', toorder: 'รอสั่งซื้อ', orders: 'ใบสั่งซื้อ',
+  title: 'จัดซื้อ', dashboard: 'แดชบอร์ด', work: 'งานของฉัน', approvals: 'รออนุมัติ', toorder: 'รอสั่งซื้อ', orders: 'ใบสั่งซื้อ',
   requisitions: 'ใบขอซื้อ', intake: 'อุปกรณ์ที่ได้รับ', settings: 'ตั้งค่า',
   saved: 'บันทึกแล้ว', save: 'บันทึก', cancel: 'ยกเลิก', back: 'กลับ', search: 'ค้นหา', all: 'ทั้งหมด', none: 'ไม่มีรายการ',
-  kWaitAppr: 'รออนุมัติ', kToOrder: 'รายการรอสั่งซื้อ', kDraft: 'ใบสั่งซื้อร่าง', kOpenPo: 'ใบสั่งซื้อที่รอรับของ', kIntake: 'อุปกรณ์รอลงทะเบียน', kMine: 'คำขอที่ยังไม่เสร็จของฉัน',
+  kWaitAppr: 'รออนุมัติ', kToOrder: 'รายการรอสั่งซื้อ', kDraft: 'ใบสั่งซื้อร่าง', kOpenPo: 'ใบสั่งซื้อที่รอรับของ', kIntake: 'อุปกรณ์รอลงทะเบียน', kMine: 'คำขอที่ยังไม่เสร็จของฉัน', kTeamAppr: 'รอคุณใน Team', vList: 'รายการ', vCards: 'การ์ด', colClosed: 'ไม่อนุมัติหรือยกเลิก', moreInList: 'อีก {n} รายการ ดูในมุมมองรายการ',
+  apprHelp: 'งานตรวจของ IT และ GA และขั้นที่ยังไม่กำหนดผู้อนุมัติ หัวหน้างานและผู้อนุมัติที่ระบุชื่ออนุมัติใน Workplace > Team',
   toOrderHelp: 'รายการในใบขอซื้อที่อนุมัติแล้วแต่ยังไม่อยู่ในใบสั่งซื้อ เลือกรายการของผู้ขายรายเดียวแล้วสร้างใบสั่งซื้อ',
   makeOrder: 'สร้างใบสั่งซื้อ', pickLines: 'เลือกอย่างน้อยหนึ่งรายการ', supplier: 'ผู้ขาย', pickSupplier: 'เลือกผู้ขาย', noSuppliers: 'เพิ่มผู้ขายในระบบผู้ขายก่อน',
   deliverSite: 'ส่งที่ไซต์', deliverTo: 'ที่อยู่หรือหมายเหตุการส่ง', deliverBy: 'ส่งภายใน', paymentTerms: 'เงื่อนไขการชำระเงิน', note: 'หมายเหตุ', vat: 'VAT %',
