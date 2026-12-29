@@ -8,7 +8,7 @@ import { t, lang } from './shared/i18n';
 import { shell, card, field, sheet } from './shared/shell';
 import { navGroups } from './shared/nav';
 import { tx, type TKey } from './text';
-import { loadMine, mineView, reqView, newReqSheet, reqPill, px, type Mine, type Req, type Line, type Approval, type Cat } from './pr';
+import { loadMine, mineView, reqView, newReqSheet, reqPill, type Mine, type Req, type Line, type Approval, type Cat } from './pr';
 
 type Supplier = { id: string; code: string; name: string; name_th: string | null; status: string; review_state: string; payment_terms: string | null };
 type Order = { id: string; ref: string | null; supplier_id: string; supplier_code: string; supplier_name: string; supplier_name_th: string | null; supplier_address: string | null;
@@ -179,7 +179,6 @@ function reqsView() {
     card(`${tx('requisitions')} (${rows.length})`, rows.length ? h('ul', { class: 'list' }, rows.map((r) => h('li', { class: 'r', onclick: () => { openReq = r; render(); } },
       h('div', { class: 'grow' }, h('div', null, h('span', { class: 'ref' }, r.ref), ' ', r.employee_name, r.unit_name ? h('span', { class: 'mut' }, ` · ${r.unit_name}`) : null),
         h('div', { class: 'xs mut' }, [num(r.total), d(r.created_at), r.status === 'pending' && r.waiting_on ? r.waiting_on : null, r.reason.slice(0, 60)].filter(Boolean).join(' · '))),
-      r.self_approved ? h('span', { class: 'pill amb' }, px('selfAppr')) : null,
       reqPill(r.status)))) : h('div', { class: 'empty' }, tx('none')), { flush: true })];
 }
 
