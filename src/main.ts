@@ -24,7 +24,8 @@ type Intake = { id: string; team: string; description: string; qty: number; site
 type Site = { id: string; code: string; name: string };
 type Person = { id: string; full_name: string; employee_no: string | null; position: string | null };
 type Step = { above: number; label: string; label_th?: string | null; approver_id?: string | null; backup_id?: string | null };
-type Settings = { ladder: Step[]; quotes_above: number; quotes_min: number; single_source: boolean; review_rule: string; it_check: boolean; ga_check: boolean; vat_pct: number;
+type Settings = { ladder: Step[]; it_mgr_id: string | null; it_mgr_backup_id: string | null; acct_id: string | null; acct_backup_id: string | null; md_id: string | null; md_backup_id: string | null; md_above: number;
+  quotes_above: number; quotes_min: number; single_source: boolean; review_rule: string; it_check: boolean; ga_check: boolean; vat_pct: number;
   po_terms: string; po_terms_th: string; categories: Cat[] };
 type Checks = { subtotal: number; quotes: number; review: string; blocks: string[]; warnings: string[] };
 
@@ -423,18 +424,11 @@ function intakeView() {
 function settingsView() {
   const s = cfg!;
   const who = (v?: string | null) => h('select', null, opt('', tx('nobody')), people.map((p) => opt(p.id, `${p.full_name}${p.position ? ' · ' + p.position : ''}`, p.id === v))) as HTMLSelectElement;
-  const steps = h('div', { class: 'qopts' });
-  const addStep = (x?: Step) => {
-    const above = h('input', { type: 'number', min: '0', step: '1', value: String(x?.above ?? ''), placeholder: tx('above') }) as HTMLInputElement;
-    const label = h('input', { value: x?.label ?? '', placeholder: tx('stepName') }) as HTMLInputElement;
-    const lth = h('input', { value: x?.label_th ?? '', placeholder: tx('stepNameTh') }) as HTMLInputElement;
-    const ap = who(x?.approver_id), bk = who(x?.backup_id);
-    const row = h('div', { class: 'stp' }, field(tx('above'), above), field(tx('stepName'), label), field(tx('stepNameTh'), lth), field(tx('approver'), ap), field(tx('backup'), bk),
-      h('button', { type: 'button', class: 'btn sm ghost', onclick: () => row.remove() }, '×'));
-    (row as HTMLElement & { get?: () => Step }).get = () => ({ above: Number(above.value), label: label.value.trim(), label_th: lth.value.trim() || null, approver_id: ap.value || null, backup_id: bk.value || null });
-    steps.appendChild(row);
-  };
-  s.ladder.forEach(addStep);
+  // approval chain: supervisor (from HR), IT division manager for IT items, Accounting, Managing Director (final)
+  const itm = who(s.it_mgr_id), itb = who(s.it_mgr_backup_id), ac = who(s.acct_id), acb = who(s.acct_backup_id), md = who(s.md_id), mdb = who(s.md_backup_id);
+  const mdAbove = h('input', { type: 'number', min: '0', step: '1', value: String(s.md_above ?? 0) }) as HTMLInputElement;
+  const apRow = (title: string, help: string, a: HTMLSelectElement, b: HTMLSelectElement, extra?: Node) => h('div', { class: 'apstep' },
+    h('div', { class: 'b' }, title), h('div', { class: 'xs mut' }, help), h('div', { class: 'fg' }, field(tx('approver'), a), field(tx('backup'), b), extra ?? null));
   const qa = h('input', { type: 'number', min: '0', value: String(s.quotes_above) }) as HTMLInputElement, qm = h('input', { type: 'number', min: '0', max: '10', value: String(s.quotes_min) }) as HTMLInputElement;
   const ss = h('input', { type: 'checkbox', checked: s.single_source || undefined }) as HTMLInputElement;
   const rr = h('select', null, ['block', 'warn', 'off'].map((k) => opt(k, tx(('rr_' + k) as TKey), k === s.review_rule))) as HTMLSelectElement;
@@ -442,16 +436,21 @@ function settingsView() {
   const vat = h('input', { type: 'number', min: '0', max: '30', step: '0.01', value: String(s.vat_pct) }) as HTMLInputElement;
   const te = h('textarea', { rows: 3 }, s.po_terms ?? '') as HTMLTextAreaElement, tt = h('textarea', { rows: 3 }, s.po_terms_th ?? '') as HTMLTextAreaElement;
   return [
-    card(tx('setApproval'), [h('div', { class: 'mut sm' }, tx('setApprovalHelp')), steps, h('button', { class: 'btn sm', onclick: () => addStep() }, tx('addStep'))] as Node[]),
+    card(tx('setApproval'), [h('div', { class: 'mut sm' }, tx('chainHelp')),
+      h('div', { class: 'apstep' }, h('div', { class: 'b' }, `1. ${tx('apSup')}`), h('div', { class: 'xs mut' }, tx('apSupHelp'))),
+      apRow(`2. ${tx('apIt')}`, tx('apItHelp'), itm, itb, h('label', { class: 'chk' }, itc, ' ', tx('itCheck'))),
+      apRow(`3. ${tx('apAcct')}`, tx('apAcctHelp'), ac, acb),
+      apRow(`4. ${tx('apMd')}`, tx('apMdHelp'), md, mdb, field(tx('mdAbove'), mdAbove)),
+      h('div', { class: 'xs mut' }, tx('apNobody'))] as Node[]),
     card(tx('setQuotes'), h('div', { class: 'fg' }, field(tx('quotesAbove'), qa), field(tx('quotesMin'), qm), h('label', { class: 'chk' }, ss, ' ', tx('singleOk')))),
     card(tx('setReview'), field(tx('reviewRule'), rr)),
-    card(tx('setChecks'), [h('label', { class: 'chk' }, itc, ' ', tx('itCheck')), h('label', { class: 'chk' }, gac, ' ', tx('gaCheck'))] as Node[]),
+    card(tx('setChecks'), [h('label', { class: 'chk' }, gac, ' ', tx('gaCheck'))] as Node[]),
     card(tx('setPo'), [h('div', { class: 'fg' }, field(tx('vat'), vat), field(tx('poTerms'), te, { full: true }), field(tx('poTermsTh'), tt, { full: true })), h('div', { class: 'mut sm' }, tx('company'))] as Node[]),
     h('div', { class: 'row' }, h('button', { class: 'btn p', onclick: async () => {
       if (!(await ensureMfa(root, () => render()))) return;
-      const ladder = [...steps.children].map((r) => (r as HTMLElement & { get: () => Step }).get()).filter((x) => x.label);
       try {
-        cfg = await rpc<Settings>('pc_settings_save', { p: { ladder, quotes_above: Number(qa.value), quotes_min: Number(qm.value), single_source: ss.checked, review_rule: rr.value,
+        cfg = await rpc<Settings>('pc_settings_save', { p: { it_mgr_id: itm.value || null, it_mgr_backup_id: itb.value || null, acct_id: ac.value || null, acct_backup_id: acb.value || null,
+          md_id: md.value || null, md_backup_id: mdb.value || null, md_above: Number(mdAbove.value) || 0, quotes_above: Number(qa.value), quotes_min: Number(qm.value), single_source: ss.checked, review_rule: rr.value,
           it_check: itc.checked, ga_check: gac.checked, vat_pct: Number(vat.value), po_terms: te.value, po_terms_th: tt.value } });
         toast(tx('saved')); render();
       } catch { /* shown */ }
