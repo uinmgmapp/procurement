@@ -163,7 +163,7 @@ function dashboardView() {
   const open = orders.filter((o) => ['issued', 'partly_received'].includes(o.status));
   return [
     h('div', { class: 'kpis' },
-      kpi((mine?.reqs ?? []).filter((r) => !['received', 'rejected', 'cancelled'].includes(r.status)).length, tx('kMine'), '', () => { location.href = '../employee/#purchase'; }),
+      kpi((mine?.reqs ?? []).filter((r) => !['received', 'rejected', 'cancelled'].includes(r.status)).length, tx('kMine'), '', () => { location.href = '../selfservice/#purchase'; }),
       (mine?.toApprove.length ?? 0) ? kpi(mine!.toApprove.length, tx('kTeamAppr'), 'amb', () => { location.href = '../#team'; }) : null,
       allowed('approvals') ? kpi(toApprove().length, tx('approvals'), toApprove().length ? 'amb' : '', () => goTab('approvals')) : null,
       anyRole() ? kpi(reqs.filter((r) => r.status === 'pending').length, tx('kWaitAppr'), '', () => { fReq = 'pending'; goTab('requisitions'); }) : null,
