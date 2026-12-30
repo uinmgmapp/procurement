@@ -88,6 +88,14 @@ async function start() {
   if (!me.employee) { notice(root, tx('title'), t('notLinked'), h('button', { class: 'go', onclick: signOut }, t('signOut'))); return; }
   role = ((await sb.rpc('pc_my_role')).data as string | null) ?? '';
   try { await loadAll(); } catch (e) { notice(root, tx('title'), errText(e), h('a', { class: 'go', href: '../' }, '← ' + t('appName'))); return; }
+  // Search opens a request or order with #open=r:<id> / #open=o:<id>
+  const om = /^#open=([ro]):([0-9a-f-]{36})$/.exec(location.hash);
+  if (om) {
+    if (om[1] === 'o') { openOrder = orders.find((o) => o.id === om[2]) ?? null; tab = 'orders'; }
+    else { openReq = (anyRole() ? reqs : [...(mine?.reqs ?? []), ...(mine?.toApprove ?? [])]).find((r) => r.id === om[2]) ?? null; tab = 'requisitions'; }
+    if (!allowed(tab)) { tab = 'dashboard'; openOrder = null; }
+    history.replaceState(null, '', '#' + tab);
+  }
   if (!allowed(tab)) tab = 'dashboard';
   render();
 }
