@@ -1,7 +1,8 @@
 import './shared/fonts';
 import './shared/styles.css';
 import './app.css';
-import { sb, whoami, errText, type Whoami, can } from './shared/supabase';
+import { sb, whoami, errText, type Whoami, can, owners, type OwnerKey } from './shared/supabase';
+import { suppliersBasicView } from './shared/suppliers';
 import { requireSession, signOut, notice, ensureMfa } from './shared/auth';
 import { h, mount, toast, fmtDate } from './shared/ui';
 import { t, lang } from './shared/i18n';
@@ -29,7 +30,7 @@ type Settings = { ladder: Step[]; it_mgr_id: string | null; it_mgr_backup_id: st
   po_terms: string; po_terms_th: string; categories: Cat[] };
 type Checks = { subtotal: number; quotes: number; review: string; blocks: string[]; warnings: string[] };
 
-const TABS = ['dashboard', 'work', 'requisitions', 'approvals', 'toorder', 'orders', 'receive', 'intake', 'settings'] as const;
+const TABS = ['dashboard', 'work', 'requisitions', 'approvals', 'toorder', 'orders', 'suppliers', 'receive', 'intake', 'settings'] as const;
 type Tab = typeof TABS[number];
 
 const root = document.getElementById('app')!;
@@ -106,11 +107,16 @@ function allowed(k: Tab) {
   if (k === 'intake') return isTeam() || anyRole();
   if (k === 'receive') return canRecv() || toRecv.length > 0;
   if (k === 'settings') return isAdmin();
+  // suppliers are kept here only while the Suppliers app is off
+  if (k === 'suppliers') return own.suppliers === 'procurement' && (may('suppliers.edit') || anyRole());
   if (k === 'toorder') return back();
   return anyRole();
 }
 
+let own = {} as Record<OwnerKey, string>;
+
 async function loadAll() {
+  own = await owners();
   mine = await loadMine(myId());
   const sx = await sb.rpc('pc_settings');
   cfg = sx.data as Settings;
@@ -149,7 +155,7 @@ function render() {
   });
   const body = openOrder ? orderView(openOrder) : openReq ? reqDetail(openReq)
     : tab === 'dashboard' ? dashboardView() : tab === 'work' ? workView() : tab === 'approvals' ? approvalsView()
-    : tab === 'toorder' ? toOrderView() : tab === 'orders' ? ordersView() : tab === 'requisitions' ? reqsView() : tab === 'receive' ? receiveView() : tab === 'intake' ? intakeView() : settingsView();
+    : tab === 'toorder' ? toOrderView() : tab === 'orders' ? ordersView() : tab === 'requisitions' ? reqsView() : tab === 'receive' ? receiveView() : tab === 'intake' ? intakeView() : tab === 'suppliers' ? [suppliersBasicView({ owners: own, app: 'procurement', canEdit: may('suppliers.edit'), root })] : settingsView();
   mount(view, body);
 }
 
